@@ -2,7 +2,7 @@ from fastapi import FastAPI,Depends,HTTPException
 from pydantic import BaseModel,Field,EmailStr
 from typing import Optional
 import models
-from database import Base,SessionLocal,engine
+from database import SessionLocal,engine
 from sqlalchemy.orm import Session
 
 app=FastAPI()
@@ -60,7 +60,7 @@ def delete_user(user_id:int,db:Session=Depends(get_db)):
     else:
         db.delete(user)
         db.commit()
-        return{f"User with id {user_id} deleted!"}
+        return{"message":f"User with id {user_id} deleted!"}
 
 @app.get("/users/{user_id}")
 def find_user(user_id:int,db:Session=Depends(get_db)):
@@ -69,3 +69,50 @@ def find_user(user_id:int,db:Session=Depends(get_db)):
         raise HTTPException(status_code=404,detail=f"User with id {user_id} not found!")
     else:
         return user
+    
+@app.get("/contacts")
+def read_contacts(db:Session=Depends(get_db)):
+    return db.query(models.Contacts).all()
+
+@app.post("/contacts")
+def create_contacts(contacts:ContactsCreater,db:Session=Depends(get_db)):
+    contact=models.Contacts()
+    contact.name=contacts.name
+    contact.phone=contacts.phone
+    contact.email=contacts.email
+    contact.group=contacts.group
+    db.add(contact)
+    db.commit()
+    return contact
+
+@app.get("/contacts/{contact_id}")
+def find_contact(contact_id:int,db:Session=Depends(get_db)):
+    contact=db.query(models.Contacts).filter(models.Contacts.id==contact_id).first()
+    if contact is None:
+        raise HTTPException(status_code=404,detail=f"Contact with id {contact_id} not found!")
+    else:
+        return contact
+    
+@app.put("/contacts/{contact_id}")
+def replace_contact(contact_id:int,contacts:ContactsCreater,db:Session=Depends(get_db)):
+    contact=db.query(models.Contacts).filter(models.Contacts.id==contact_id).first()
+    if contact is None:
+        raise HTTPException(status_code=404,detail=f"contact with id {contact_id} not existed!")
+    else:
+        contact.name=contacts.name
+        contact.phone=contacts.phone
+        contact.email=contacts.email
+        contact.group=contacts.group
+        db.add(contact)
+        db.commit()
+        return contact
+    
+@app.delete("/contacts/{contact_id}")
+def delete_contact(contact_id:int,db:Session=Depends(get_db)):
+    contact=db.query(models.Contacts).filter(models.Contacts.id==contact_id).first()
+    if contact is None:
+        raise HTTPException(status_code=404,detail=f"Contact with id {contact_id} not existed!")
+    else:
+        db.delete(contact)
+        db.commit()
+        return{"message":f"Contact with id {contact_id} deleted!"}
